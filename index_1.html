@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASA-Level Space Situational Awareness System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Critical Alert Banner -->
+    <div id="critical-alert" class="critical-alert-banner">
+        <div class="alert-content">
+            <div class="alert-pulse"></div>
+            <div class="alert-text">
+                <strong>CRITICAL CONJUNCTION ALERT</strong> - ISS collision risk 2.8e-5 - TCA: 4h 27m
+            </div>
+            <div class="alert-actions">
+                <button class="alert-btn primary">MANEUVER READY</button>
+                <button class="alert-btn secondary" onclick="this.parentElement.parentElement.parentElement.style.display='none'">ACKNOWLEDGE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Professional Mission Control Header -->
+    <header class="mission-control-header">
+        <div class="header-left">
+            <div class="mission-logo">
+                <div class="logo-icon">SSA</div>
+                <div class="logo-text">
+                    <div class="system-name">SPACE SITUATIONAL AWARENESS</div>
+                    <div class="system-subtitle">Collision Detection & Prevention System</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="header-center">
+            <div class="mission-status">
+                <div class="status-indicator active">
+                    <div class="status-dot"></div>
+                    <span>COLLISION SCREENING ACTIVE</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="header-right">
+            <div class="mission-clock">
+                <div class="clock-label">MISSION TIME</div>
+                <div class="clock-time" id="mission-time">2025-09-28 15:30:00 UTC</div>
+            </div>
+            <div class="system-health" id="system-health">
+                <div class="health-dot operational"></div>
+                <span>ALL SYSTEMS OPERATIONAL</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Professional Navigation -->
+    <nav class="main-navigation">
+        <div class="nav-items">
+            <a href="#" class="nav-item active" data-page="mission-control">
+                <div class="nav-icon">CTRL</div>
+                <div class="nav-label">Mission Control</div>
+            </a>
+            <a href="#" class="nav-item" data-page="collision-analysis">
+                <div class="nav-icon">RISK</div>
+                <div class="nav-label">Collision Analysis</div>
+            </a>
+            <a href="#" class="nav-item" data-page="satellite-catalog">
+                <div class="nav-icon">CAT</div>
+                <div class="nav-label">Satellite Catalog</div>
+            </a>
+            <a href="#" class="nav-item" data-page="tracking-network">
+                <div class="nav-icon">TRK</div>
+                <div class="nav-label">Tracking Network</div>
+            </a>
+        </div>
+        
+        <div class="nav-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="active-conjunctions">47</div>
+                <div class="stat-label">Active Conjunctions</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value critical" id="high-risk-events">8</div>
+                <div class="stat-label">High Risk Events</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Mission Control Interface -->
+    <main class="mission-control-main">
+        
+        <!-- Mission Control Page (Default) -->
+        <div id="page-mission-control" class="page-content active">
+            <div class="control-center">
+                
+                <!-- Central 3D Earth View -->
+                <div class="central-display">
+                    <div class="display-header">
+                        <h2>Real-Time Space Object Tracking</h2>
+                        <div class="display-controls">
+                            <button class="control-btn active" id="3d-view-btn">3D View</button>
+                            <button class="control-btn" id="2d-view-btn">2D Projection</button>
+                            <button class="control-btn" id="collision-overlay-btn">Collision Overlay</button>
+                        </div>
+                    </div>
+                    
+                    <div class="earth-visualization" id="earth-container">
+                        <canvas id="earth-canvas"></canvas>
+                        
+                        <!-- 3D View HUD -->
+                        <div class="visualization-hud">
+                            <div class="hud-section">
+                                <div class="hud-title">Tracking Status</div>
+                                <div class="hud-item">Objects: <span id="tracked-objects">25,847</span></div>
+                                <div class="hud-item">Active: <span id="active-sats">8,234</span></div>
+                                <div class="hud-item">Debris: <span id="debris-count">16,891</span></div>
+                            </div>
+                            <div class="hud-section">
+                                <div class="hud-title">Collision Risk</div>
+                                <div class="hud-item critical">Critical: <span id="critical-risk">3</span></div>
+                                <div class="hud-item high">High: <span id="high-risk">12</span></div>
+                                <div class="hud-item medium">Medium: <span id="medium-risk">23</span></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Object Selection Info -->
+                        <div class="object-info-overlay hidden" id="object-info">
+                            <div class="info-header">
+                                <h3 id="selected-object-name">Select an object</h3>
+                                <button class="close-btn" onclick="document.getElementById('object-info').classList.add('hidden')">&times;</button>
+                            </div>
+                            <div class="info-content" id="selected-object-details">
+                                Click on any satellite to view detailed information
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Side Control Panels -->
+                <div class="side-panels">
+                    
+                    <!-- Critical Alerts Panel -->
+                    <div class="control-panel urgent">
+                        <div class="panel-header">
+                            <h3>Critical Collision Alerts</h3>
+                            <div class="alert-counter">3</div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="alert-item critical">
+                                <div class="alert-info">
+                                    <div class="alert-title">ISS Debris Conjunction</div>
+                                    <div class="alert-meta">TCA: 4h 27m | P(C): 2.8e-5</div>
+                                    <div class="alert-objects">ISS ↔ COSMOS 2251 DEB</div>
+                                </div>
+                                <div class="alert-actions">
+                                    <button class="action-btn emergency">MANEUVER</button>
+                                </div>
+                            </div>
+                            
+                            <div class="alert-item high">
+                                <div class="alert-info">
+                                    <div class="alert-title">Starlink Cluster Risk</div>
+                                    <div class="alert-meta">TCA: 8h 15m | P(C): 1.2e-6</div>
+                                    <div class="alert-objects">STARLINK-1007 ↔ FENGYUN DEB</div>
+                                </div>
+                                <div class="alert-actions">
+                                    <button class="action-btn warning">MONITOR</button>
+                                </div>
+                            </div>
+                            
+                            <div class="alert-item medium">
+                                <div class="alert-info">
+                                    <div class="alert-title">GPS Navigation Risk</div>
+                                    <div class="alert-meta">TCA: 12h 8m | P(C): 5.4e-7</div>
+                                    <div class="alert-objects">GPS IIF-12 ↔ Unknown Debris</div>
+                                </div>
+                                <div class="alert-actions">
+                                    <button class="action-btn info">TRACK</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- System Performance -->
+                    <div class="control-panel">
+                        <div class="panel-header">
+                            <h3>AI Performance Metrics</h3>
+                        </div>
+                        <div class="panel-content">
+                            <div class="metric-display">
+                                <div class="metric-item">
+                                    <div class="metric-label">Prediction Accuracy</div>
+                                    <div class="metric-value">94.6%</div>
+                                    <div class="metric-bar">
+                                        <div class="bar-fill" style="width: 94.6%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="metric-item">
+                                    <div class="metric-label">Detection Latency</div>
+                                    <div class="metric-value">45ms</div>
+                                    <div class="metric-bar">
+                                        <div class="bar-fill good" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="metric-item">
+                                    <div class="metric-label">False Positive Rate</div>
+                                    <div class="metric-value">0.002%</div>
+                                    <div class="metric-bar">
+                                        <div class="bar-fill excellent" style="width: 98%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ground Station Network -->
+                    <div class="control-panel">
+                        <div class="panel-header">
+                            <h3>Ground Station Network</h3>
+                        </div>
+                        <div class="panel-content">
+                            <div class="station-list">
+                                <div class="station-item">
+                                    <div class="station-name">Goldstone DSN</div>
+                                    <div class="station-status operational">OPERATIONAL</div>
+                                    <div class="station-objects">234 objects</div>
+                                </div>
+                                <div class="station-item">
+                                    <div class="station-name">Arecibo Array</div>
+                                    <div class="station-status operational">OPERATIONAL</div>
+                                    <div class="station-objects">187 objects</div>
+                                </div>
+                                <div class="station-item">
+                                    <div class="station-name">ESA Telescope</div>
+                                    <div class="station-status operational">OPERATIONAL</div>
+                                    <div class="station-objects">156 objects</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Collision Analysis Page -->
+        <div id="page-collision-analysis" class="page-content">
+            <div class="analysis-header">
+                <h1>Advanced Collision Analysis Center</h1>
+                <div class="analysis-subtitle">Physics-informed neural networks for collision prediction</div>
+            </div>
+            
+            <div class="analysis-layout">
+                <div class="risk-assessment-panel">
+                    <div class="risk-summary">
+                        <div class="risk-card critical">
+                            <div class="risk-icon">⚠️</div>
+                            <div class="risk-data">
+                                <div class="risk-number">3</div>
+                                <div class="risk-label">Critical Risk</div>
+                            </div>
+                        </div>
+                        <div class="risk-card high">
+                            <div class="risk-icon">🔴</div>
+                            <div class="risk-data">
+                                <div class="risk-number">12</div>
+                                <div class="risk-label">High Risk</div>
+                            </div>
+                        </div>
+                        <div class="risk-card medium">
+                            <div class="risk-icon">🟡</div>
+                            <div class="risk-data">
+                                <div class="risk-number">23</div>
+                                <div class="risk-label">Medium Risk</div>
+                            </div>
+                        </div>
+                        <div class="risk-card low">
+                            <div class="risk-icon">🟢</div>
+                            <div class="risk-data">
+                                <div class="risk-number">16</div>
+                                <div class="risk-label">Low Risk</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="detailed-analysis">
+                        <h3>Monte Carlo Risk Analysis</h3>
+                        <div class="analysis-chart">
+                            <canvas id="risk-analysis-chart" style="width: 100%; height: 200px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conjunction-details">
+                    <h3>Active Conjunction Events</h3>
+                    <div class="conjunction-list" id="conjunction-list">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Satellite Catalog Page -->
+        <div id="page-satellite-catalog" class="page-content">
+            <div class="catalog-header">
+                <h1>Comprehensive Satellite Catalog</h1>
+                <div class="catalog-search">
+                    <input type="text" id="catalog-search" class="form-control" placeholder="Search by name, NORAD ID, or mission...">
+                    <select id="catalog-filter" class="form-control">
+                        <option value="">All Types</option>
+                        <option value="STATION">Space Stations</option>
+                        <option value="STARLINK">Starlink</option>
+                        <option value="GPS">GPS/GNSS</option>
+                        <option value="WEATHER">Weather</option>
+                        <option value="DEBRIS">Debris</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="catalog-content">
+                <table class="satellite-table">
+                    <thead>
+                        <tr>
+                            <th>NORAD ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Altitude (km)</th>
+                            <th>Status</th>
+                            <th>Risk Level</th>
+                            <th>Collision Prob.</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="catalog-table-body">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tracking Network Page -->
+        <div id="page-tracking-network" class="page-content">
+            <div class="network-header">
+                <h1>Global Tracking Network Status</h1>
+                <div class="network-subtitle">Real-time monitoring of ground stations and sensors</div>
+            </div>
+            
+            <div class="network-grid">
+                <div class="network-map">
+                    <h3>Global Coverage Map</h3>
+                    <div class="map-placeholder">
+                        <div class="coverage-info">
+                            <div class="coverage-item">
+                                <span class="coverage-dot active"></span>
+                                <span>Active Stations: 45</span>
+                            </div>
+                            <div class="coverage-item">
+                                <span class="coverage-dot maintenance"></span>
+                                <span>Maintenance: 2</span>
+                            </div>
+                            <div class="coverage-item">
+                                <span class="coverage-dot offline"></span>
+                                <span>Offline: 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="network-stats">
+                    <h3>Network Performance</h3>
+                    <div class="performance-metrics">
+                        <div class="perf-metric">
+                            <div class="perf-label">Overall Availability</div>
+                            <div class="perf-value">99.92%</div>
+                        </div>
+                        <div class="perf-metric">
+                            <div class="perf-label">Average Accuracy</div>
+                            <div class="perf-value">99.7%</div>
+                        </div>
+                        <div class="perf-metric">
+                            <div class="perf-label">Data Latency</div>
+                            <div class="perf-value">245ms</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
